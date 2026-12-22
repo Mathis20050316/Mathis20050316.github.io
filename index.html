@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>EdgeCastle</title>
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { display: grid; place-items: center; background: #26361f; color: #f2ead6; font: 18px/1.5 system-ui, sans-serif; text-align: center; }
+  main { padding: 24px; max-width: 460px; }
+  h1 { font-size: 44px; margin: 0 0 8px; letter-spacing: 1px; }
+  p { margin: 8px 0; }
+  #small { color: #b9c3a6; font-size: 15px; min-height: 46px; }
+  a { display: inline-block; margin-top: 14px; padding: 12px 26px; border-radius: 8px; background: #d9a441; color: #26200f; font-weight: 700; text-decoration: none; }
+  a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>EdgeCastle</h1>
+  <p id="text" role="status">Looking for the game...</p>
+  <p id="small"></p>
+  <a id="play" hidden>Try to open the game</a>
+</main>
+<script>
+// Fixed address for friends. link.json holds the link that works now; tunnel.js on the host's pc keeps it up to date.
+const LINK = /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/;
+const $ = (id) => document.getElementById(id);
+let tries = 0;
+
+// Does the game answer? Its shared.js only loads when the server and the link both work.
+const works = (link) => new Promise((resolve) => {
+  const s = document.createElement("script"), done = (ok) => { clearTimeout(timer); s.remove(); resolve(ok); };
+  const timer = setTimeout(() => done(false), 8000);
+  s.onload = () => done(true); s.onerror = () => done(false);
+  s.src = link + "/shared.js?t=" + Date.now();
+  document.head.append(s);
+});
+
+async function look() {
+  let link = null;
+  try {
+    const r = await fetch("link.json?t=" + Date.now(), { cache: "no-store" });
+    if (r.ok) link = (await r.json()).link;
+  } catch {}
+  if (!LINK.test(link || "")) link = null;
+  if (link) {
+    $("play").href = link;
+    if (await works(link)) {
+      $("text").textContent = "Found it! Opening the game...";
+      location.replace(link);
+      return;
+    }
+  }
+  tries++;
+  $("text").textContent = "The game is not online right now.";
+  $("small").textContent = "It may be starting up, which can take up to 10 minutes. This page keeps trying and opens the game by itself.";
+  $("play").hidden = !link || tries < 3;
+  setTimeout(look, 10000);
+}
+look();
+</script>
+</body>
+</html>
