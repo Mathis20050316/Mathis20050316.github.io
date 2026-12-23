@@ -10,6 +10,7 @@
   body { display: grid; place-items: center; background: #26361f; color: #f2ead6; font: 18px/1.5 system-ui, sans-serif; text-align: center; }
   main { padding: 24px; max-width: 460px; }
   h1 { font-size: 44px; margin: 0 0 8px; letter-spacing: 1px; }
+  .season { font: 700 24px/1.3 Georgia, serif; letter-spacing: 4px; text-transform: uppercase; color: transparent; background: linear-gradient(90deg, #b45cff, #ff3d78, #ff9a24); -webkit-background-clip: text; background-clip: text; }
   p { margin: 8px 0; }
   #small { color: #b9c3a6; font-size: 15px; min-height: 46px; }
   a { display: inline-block; margin-top: 14px; padding: 12px 26px; border-radius: 8px; background: #d9a441; color: #26200f; font-weight: 700; text-decoration: none; }
@@ -19,6 +20,7 @@
 </head>
 <body>
 <main>
+  <div class="season">Season 1</div>
   <h1>EdgeCastle</h1>
   <p id="text" role="status">Looking for the game...</p>
   <p id="small"></p>
@@ -29,6 +31,9 @@
 const LINK = /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/;
 const $ = (id) => document.getElementById(id);
 let tries = 0;
+// An invite link (#party=...) goes along to the game
+const party = /^#party=[a-f0-9]{16}$/.test(location.hash) ? "/" + location.hash : "";
+if (party) $("text").textContent = "Taking you to the party of your friend...";
 
 // Does the game answer? Its shared.js only loads when the server and the link both work.
 const works = (link) => new Promise((resolve) => {
@@ -47,10 +52,10 @@ async function look() {
   } catch {}
   if (!LINK.test(link || "")) link = null;
   if (link) {
-    $("play").href = link;
+    $("play").href = link + party;
     if (await works(link)) {
       $("text").textContent = "Found it! Opening the game...";
-      location.replace(link);
+      location.replace(link + party);
       return;
     }
   }
